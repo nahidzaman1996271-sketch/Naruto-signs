@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naruto Jutsu System</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --orange: #ff6b00;
+  --orange2: #ff9d00;
+  --blue: #00c8ff;
+  --blue2: #0066ff;
+  --red: #ff2222;
+  --chakra: #7affb2;
+  --bg: #08090f;
+  --panel: rgba(10,12,20,0.88);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  font-family: 'Rajdhani', sans-serif;
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+#header {
+  width: 100%; max-width: 900px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px 8px;
+}
+#header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: 22px; font-weight: 900;
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, var(--orange), var(--orange2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+#header .sub {
+  font-size: 11px; color: rgba(255,255,255,0.28);
+  letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px;
+}
+#fps-hud {
+  font-size: 12px; color: rgba(255,255,255,0.3);
+  font-family: 'Rajdhani'; letter-spacing: 0.06em;
+}
+
+/* ── STAGE ── */
+#stage {
+  position: relative;
+  width: 100%; max-width: 900px;
+  aspect-ratio: 16/9;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255,107,0,0.18);
+  margin: 0 16px 12px;
+  background: #000;
+}
+
+#video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+#fx-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+#lm-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+
+/* ── START SCREEN ── */
+#start-screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: rgba(8,9,15,0.97);
+  z-index: 30; text-align: center; padding: 24px;
+}
+#start-screen .logo {
+  font-family: 'Cinzel', serif; font-size: 38px; font-weight: 900;
+  background: linear-gradient(135deg, var(--orange), var(--orange2), #fff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+#start-screen p {
+  font-size: 14px; color: rgba(255,255,255,0.5); max-width: 380px; line-height: 1.8;
+}
+#start-btn {
+  margin-top: 20px;
+  background: linear-gradient(135deg, var(--orange), var(--orange2));
+  border: none; color: #fff;
+  padding: 12px 36px; border-radius: 99px;
+  font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; letter-spacing: 0.08em;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 0 24px rgba(255,107,0,0.4);
+}
+#start-btn:hover { transform: scale(1.04); box-shadow: 0 0 36px rgba(255,107,0,0.6); }
+#start-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+#load-text { font-size: 12px; color: rgba(255,255,255,0.3); margin-top: 12px; min-height: 18px; }
+#perm-err { display: none; font-size: 12px; color: #ff6666; margin-top: 8px; }
+
+/* ── HUD overlays ── */
+.hud { position: absolute; pointer-events: none; z-index: 10; }
+
+#sign-display {
+  top: 14px; left: 50%; transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid rgba(255,107,0,0.3);
+  border-radius: 10px; padding: 6px 20px;
+  text-align: center;
+  transition: all 0.3s;
+}
+#sign-name {
+  font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700;
+  color: var(--orange2); letter-spacing: 0.06em;
+  min-width: 140px; text-align: center;
+}
+#sign-conf {
+  font-size: 10px; color: rgba(255,255,255,0.35);
+  letter-spacing: 0.1em; margin-top: 1px;
+}
+
+/* sequence bar */
+#seq-bar {
+  bottom: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; align-items: center;
+  background: var(--panel); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 99px; padding: 6px 16px;
+}
+.seq-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; letter-spacing: 0.04em; color: rgba(255,255,255,0.4);
+  font-family: 'Cinzel', serif; transition: all 0.3s;
+}
+.seq-dot.done {
+  border-color: var(--orange);
+  background: rgba(255,107,0,0.2);
+  color: var(--orange2);
+  box-shadow: 0 0 10px rgba(255,107,0,0.4);
+}
+.seq-dot.active {
+  border-color: var(--chakra);
+  background: rgba(122,255,178,0.15);
+  color: var(--chakra);
+  box-shadow: 0 0 14px rgba(122,255,178,0.5);
+  animation: pulse-dot 0.8s infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+#seq-label {
+  font-size: 10px; color: rgba(255,255,255,0.3);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  margin-right: 4px;
+}
+
+/* jutsu announcement */
+#jutsu-announce {
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; z-index: 20;
+  opacity: 0; transition: opacity 0.3s;
+}
+#jutsu-announce.show { opacity: 1; }
+#jutsu-title {
+  font-family: 'Cinzel', serif; font-size: 36px; font-weight: 900;
+  letter-spacing: 0.08em; text-shadow: 0 0 30px currentColor;
+  white-space: nowrap;
+}
+#jutsu-sub {
+  font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase;
+  opacity: 0.7; margin-top: 4px;
+}
+
+/* chakra charge bar */
+#charge-wrap {
+  bottom: 60px; left: 50%; transform: translateX(-50%);
+  width: 200px;
+  display: none;
+}
+#charge-label {
+  font-size: 10px; color: var(--chakra); letter-spacing: 0.1em;
+  text-align: center; margin-bottom: 4px;
+  text-shadow: 0 0 8px var(--chakra);
+}
+#charge-bar {
+  width: 100%; height: 4px;
+  background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden;
+}
+#charge-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--chakra), var(--blue));
+  border-radius: 99px;
+  box-shadow: 0 0 8px var(--chakra);
+  transition: width 0.1s;
+}
+
+/* cooldown */
+#cooldown-wrap {
+  top: 14px; right: 14px;
+  display: none;
+}
+#cooldown-label { font-size: 10px; color: rgba(255,255,255,0.35); letter-spacing: 0.08em; }
+#cooldown-bar {
+  width: 80px; height: 3px; background: rgba(255,255,255,0.1);
+  border-radius: 99px; overflow: hidden; margin-top: 4px;
+}
+#cooldown-fill {
+  height: 100%; width: 100%;
+  background: linear-gradient(90deg, var(--red), var(--orange));
+  border-radius: 99px; transition: width 0.1s;
+}
+
+/* chakra aura canvas */
+#aura-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 2;
+}
+
+/* ── BOTTOM PANELS ── */
+#bottom {
+  width: 100%; max-width: 900px;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 0 16px 16px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 12px; padding: 14px 16px;
+}
+.panel-title {
+  font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.12em; color: rgba(255,107,0,0.7);
+  text-transform: uppercase; margin-bottom: 10px;
+}
+
+/* jutsu cards */
+.jutsu-grid { display: flex; flex-direction: column; gap: 8px; }
+.jutsu-card {
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 8px 12px;
+  display: flex; align-items: center; gap: 10px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.jutsu-card.active-jutsu {
+  border-color: var(--orange);
+  background: rgba(255,107,0,0.08);
+}
+.jc-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+.jc-name { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.8); }
+.jc-seq { font-size: 10px; color: rgba(255,255,255,0.28); margin-top: 2px; letter-spacing: 0.06em; }
+
+/* sign reference */
+.sign-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+}
+.sign-ref {
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 6px 4px;
+  text-align: center; transition: all 0.3s;
+}
+.sign-ref.detected {
+  border-color: var(--chakra);
+  background: rgba(122,255,178,0.08);
+  box-shadow: 0 0 10px rgba(122,255,178,0.2);
+}
+.sr-icon { font-size: 14px; }
+.sr-name { font-size: 9px; color: rgba(255,255,255,0.35); margin-top: 2px; letter-spacing: 0.04em; }
+.sr-name.detected { color: var(--chakra); }
+
+/* audio slots */
+.audio-slots { display: flex; flex-direction: column; gap: 6px; }
+.audio-slot {
+  display: flex; align-items: center; gap: 10px;
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 7px 12px;
+}
+.as-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255,255,255,0.15); flex-shrink: 0;
+}
+.as-dot.ready { background: var(--chakra); box-shadow: 0 0 6px var(--chakra); }
+.as-label { font-size: 11px; color: rgba(255,255,255,0.5); flex: 1; }
+.as-file { font-size: 10px; color: rgba(255,255,255,0.22); font-family: monospace; }
+
+/* stats row */
+#stats-row {
+  width: 100%; max-width: 900px;
+  display: flex; gap: 10px; padding: 0 16px 16px;
+}
+.stat {
+  flex: 1; background: var(--panel);
+  border: 0.5px solid rgba(255,255,255,0.07);
+  border-radius: 10px; padding: 9px; text-align: center;
+}
+.sv { font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.8); }
+.sl { font-size: 10px; color: rgba(255,255,255,0.22); margin-top: 2px; letter-spacing: 0.04em; }
+
+/* animations */
+@keyframes flicker { 0%,100%{opacity:1}50%{opacity:0.6} }
+@keyframes fadeInScale {
+  0%{opacity:0;transform:translate(-50%,-50%) scale(0.7)}
+  60%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes fadeOutScale {
+  0%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div>
+    <h1>NARUTO JUTSU</h1>
+    <div class="sub">Hand Sign Detection System</div>
+  </div>
+  <div id="fps-hud">— fps</div>
+</div>
+
+<!-- STAGE -->
+<div id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="aura-canvas"></canvas>
+  <canvas id="lm-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- HUD -->
+  <div class="hud" id="sign-display">
+    <div id="sign-name">—</div>
+    <div id="sign-conf">AWAITING HAND SIGN</div>
+  </div>
+
+  <div class="hud" id="seq-bar">
+    <span id="seq-label">Sequence</span>
+    <!-- dots injected by JS -->
+  </div>
+
+  <div class="hud" id="jutsu-announce">
+    <div id="jutsu-title">SHADOW CLONE JUTSU</div>
+    <div id="jutsu-sub">Ninjutsu Activated</div>
+  </div>
+
+  <div class="hud" id="charge-wrap">
+    <div id="charge-label">CHANNELING CHAKRA</div>
+    <div id="charge-bar"><div id="charge-fill"></div></div>
+  </div>
+
+  <div class="hud" id="cooldown-wrap">
+    <div id="cooldown-label">COOLDOWN</div>
+    <div id="cooldown-bar"><div id="cooldown-fill"></div></div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="start-screen">
+    <div class="logo">忍 NARUTO</div>
+    <p>Real-time hand sign detection in your browser.<br>Perform Naruto hand seals to activate jutsu.</p>
+    <button id="start-btn" onclick="startSystem()">Activate System</button>
+    <p id="load-text"></p>
+    <p id="perm-err">Camera denied — allow and refresh.</p>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div id="stats-row">
+  <div class="stat"><div class="sv" id="s-fps">—</div><div class="sl">FPS</div></div>
+  <div class="stat"><div class="sv" id="s-hands">0</div><div class="sl">Hands</div></div>
+  <div class="stat"><div class="sv" id="s-sign">—</div><div class="sl">Sign</div></div>
+  <div class="stat"><div class="sv" id="s-conf">—</div><div class="sl">Confidence</div></div>
+  <div class="stat"><div class="sv" id="s-jutsu">—</div><div class="sl">Last Jutsu</div></div>
+</div>
+
+<!-- BOTTOM PANELS -->
+<div id="bottom">
+
+  <!-- Jutsu list -->
+  <div class="panel">
+    <div class="panel-title">Jutsu Techniques</div>
+    <div class="jutsu-grid">
+      <div class="jutsu-card" id="jc-shadow">
+        <div class="jc-icon">👤</div>
+        <div><div class="jc-name">Shadow Clone</div><div class="jc-seq">Ram → Snake → Tiger</div></div>
+      </div>
+      <div class="jutsu-card" id="jc-fire">
+        <div class="jc-icon">🔥</div>
+        <div><div class="jc-name">Fireball Jutsu</div><div class="jc-seq">Snake → Ram → Tiger</div></div>
+      </div>
+      <div class="jutsu-card" id="jc-chidori">
+        <div class="jc-icon">⚡</div>
+        <div><div class="jc-name">Chidori</div><div class="jc-seq">Bird → Tiger → Bird</div></div>
+      </div>
+      <div class="jutsu-card" id="jc-summon">
+        <div class="jc-icon">🌀</div>
+        <div><div class="jc-name">Summoning Jutsu</div><div class="jc-seq">Boar → Dog → Bird → Monkey</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column: signs + audio -->
+  <div style="display:flex;flex-direction:column;gap:10px;">
+
+    <!-- Sign reference -->
+    <div class="panel">
+      <div class="panel-title">Hand Signs</div>
+      <div class="sign-grid" id="sign-grid">
+        <!-- injected by JS -->
+      </div>
+    </div>
+
+    <!-- Audio slots -->
+    <div class="panel">
+      <div class="panel-title">Audio Slots</div>
+      <div class="audio-slots" id="audio-slots">
+        <!-- injected by JS -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+/* ═══════════════════════════════════════════════
+   AUDIO SYSTEM — add your audio files here
+   Place audio files in the same folder as this HTML
+   Then set the src below (mp3/ogg/wav all work)
+═══════════════════════════════════════════════ */
+const AUDIO_SLOTS = {
+  shadow_clone:  { label: 'Shadow Clone Jutsu', src: '' },   // e.g. 'sounds/shadow_clone.mp3'
+  fireball:      { label: 'Fireball Jutsu',      src: '' },
+  chidori:       { label: 'Chidori',             src: '' },
+  summoning:     { label: 'Summoning Jutsu',     src: '' },
+  chakra_charge: { label: 'Chakra Charging',     src: '' },
+  sign_confirm:  { label: 'Sign Confirmed',      src: '' },
+};
+
+const audioEls = {};
+function buildAudioSlots() {
+  const wrap = document.getElementById('audio-slots');
+  Object.entries(AUDIO_SLOTS).forEach(([key, val]) => {
+    const row = document.createElement('div');
+    row.className = 'audio-slot';
+    const ready = val.src !== '';
+    if (ready) {
+      const el = new Audio(val.src);
+      el.preload = 'auto';
+      audioEls[key] = el;
+    }
+    row.innerHTML = `
+      <div class="as-dot ${ready ? 'ready' : ''}"></div>
+      <div class="as-label">${val.label}</div>
+      <div class="as-file">${val.src || 'no file'}</div>`;
+    wrap.appendChild(row);
+  });
+}
+function playAudio(key) {
+  if (audioEls[key]) {
+    audioEls[key].currentTime = 0;
+    audioEls[key].play().catch(()=>{});
+  }
+}
+buildAudioSlots();
+
+/* ═══════════════════════════════════════════════
+   SIGN DEFINITIONS
+═══════════════════════════════════════════════ */
+const SIGNS = [
+  { id: 'ram',    label: 'Ram',    icon: '🐏' },
+  { id: 'snake',  label: 'Snake',  icon: '🐍' },
+  { id: 'tiger',  label: 'Tiger',  icon: '🐯' },
+  { id: 'bird',   label: 'Bird',   icon: '🐦' },
+  { id: 'dog',    label: 'Dog',    icon: '🐕' },
+  { id: 'boar',   label: 'Boar',   icon: '🐗' },
+  { id: 'monkey', label: 'Monkey', icon: '🐒' },
+  { id: 'ox',     label: 'Ox',     icon: '🐂' },
+];
+
+/* Build sign grid */
+const signGrid = document.getElementById('sign-grid');
+SIGNS.forEach(s => {
+  const el = document.createElement('div');
+  el.className = 'sign-ref'; el.id = 'sr-' + s.id;
+  el.innerHTML = `<div class="sr-icon">${s.icon}</div><div class="sr-name" id="srn-${s.id}">${s.label}</div>`;
+  signGrid.appendChild(el);
+});
+
+/* ═══════════════════════════════════════════════
+   JUTSU DEFINITIONS
+═══════════════════════════════════════════════ */
+const JUTSU = [
+  { id: 'shadow',   name: 'Shadow Clone Jutsu', kanji: '影分身の術', sequence: ['ram','snake','tiger'],         color: '#ffffff', audioKey: 'shadow_clone' },
+  { id: 'fire',     name: 'Fireball Jutsu',     kanji: '火遁・豪火球の術', sequence: ['snake','ram','tiger'],   color: '#ff6600', audioKey: 'fireball' },
+  { id: 'chidori',  name: 'Chidori',            kanji: '千鳥',      sequence: ['bird','tiger','bird'],          color: '#00aaff', audioKey: 'chidori' },
+  { id: 'summon',   name: 'Summoning Jutsu',    kanji: '口寄せの術', sequence: ['boar','dog','bird','monkey'],  color: '#aa44ff', audioKey: 'summoning' },
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let handLandmarker, lastVideoTime = -1;
+let frames = 0, fpsTs = Date.now();
+let W = 0, H = 0;
+
+/* sign detection state */
+let currentSign = null;
+let signHoldMs = 0, signHoldStart = 0;
+let signConfidence = 0;
+const SIGN_HOLD_THRESHOLD = 600; // ms to confirm sign
+
+/* sequence state */
+let seqProgress = [];   // array of confirmed sign ids
+let seqTimer = null;    // reset if no new sign in 4s
+const SEQ_TIMEOUT = 4000;
+
+/* jutsu state */
+let activatedJutsu = null;
+let cooldown = false;
+const COOLDOWN_MS = 4000;
+let cooldownTimer = null;
+let cooldownStart = 0;
+
+/* smoothed landmark positions */
+const smoothLM0 = new Array(21).fill(null).map(() => ({ x: 0, y: 0, z: 0 }));
+const smoothLM1 = new Array(21).fill(null).map(() => ({ x: 0, y: 0, z: 0 }));
+
+/* ═══════════════════════════════════════════════
+   CANVAS REFS
+═══════════════════════════════════════════════ */
+const video      = document.getElementById('video');
+const lmCanvas   = document.getElementById('lm-canvas');
+const fxCanvas   = document.getElementById('fx-canvas');
+const auraCanvas = document.getElementById('aura-canvas');
+const lc = lmCanvas.getContext('2d');
+const fc = fxCanvas.getContext('2d');
+const ac = auraCanvas.getContext('2d');
+
+/* ═══════════════════════════════════════════════
+   GESTURE RECOGNITION
+   — landmark-based heuristics for each sign
+═══════════════════════════════════════════════ */
+const lerp = (a, b, t) => a + (b - a) * t;
+function lerpLM(smooth, raw, t) {
+  for (let i = 0; i < 21; i++) {
+    smooth[i].x = lerp(smooth[i].x, raw[i].x, t);
+    smooth[i].y = lerp(smooth[i].y, raw[i].y, t);
+    smooth[i].z = lerp(smooth[i].z, raw[i].z || 0, t);
+  }
+}
+function dist3(a, b) { return Math.hypot(a.x-b.x, a.y-b.y); }
+
+/* finger extended: tip y < pip y (in normalized space, y increases down) */
+function fingerUp(lm, tip, pip) { return lm[tip].y < lm[pip].y - 0.015; }
+function fingerCurled(lm, tip, pip) { return lm[tip].y > lm[pip].y + 0.01; }
+
+/* Which fingers are extended */
+function getFingerState(lm) {
+  return {
+    thumb:  lm[4].x < lm[3].x - 0.02, // thumb extended left (mirrored)
+    index:  fingerUp(lm, 8,  6),
+    middle: fingerUp(lm, 12, 10),
+    ring:   fingerUp(lm, 16, 14),
+    pinky:  fingerUp(lm, 20, 18),
+    indexCurled:  fingerCurled(lm, 8,  6),
+    middleCurled: fingerCurled(lm, 12, 10),
+    ringCurled:   fingerCurled(lm, 16, 14),
+    pinkyCurled:  fingerCurled(lm, 20, 18),
+  };
+}
+
+/* recognizeSign(lm0, lm1?) → { sign, confidence } */
+function recognizeSign(lm0, lm1) {
+  if (!lm0) return { sign: null, confidence: 0 };
+  const f = getFingerState(lm0);
+  const upCount = [f.index, f.middle, f.ring, f.pinky].filter(Boolean).length;
+  const curlCount = [f.indexCurled, f.middleCurled, f.ringCurled, f.pinkyCurled].filter(Boolean).length;
+
+  /* ── RAM: index + middle extended, ring + pinky curled, fingers together ── */
+  if (f.index && f.middle && f.ringCurled && f.pinkyCurled) {
+    const gap = Math.abs(lm0[8].x - lm0[12].x);
+    if (gap < 0.06) return { sign: 'ram', confidence: 0.90 };
+    return { sign: 'ram', confidence: 0.72 };
+  }
+
+  /* ── SNAKE: all fingers curled into fist-like, hands interlocked (approx single hand: all curled) ── */
+  if (curlCount >= 3 && !f.index && !f.middle) {
+    const palmWidth = dist3(lm0[5], lm0[17]);
+    if (palmWidth < 0.18) return { sign: 'snake', confidence: 0.82 };
+    return { sign: 'snake', confidence: 0.68 };
+  }
+
+  /* ── TIGER: both index + thumb form a frame (open hands, thumbs+index form square) ── */
+  if (f.index && f.middle && f.ring && f.pinky && upCount === 4) {
+    const tipSpread = dist3(lm0[8], lm0[20]);
+    if (tipSpread > 0.15) return { sign: 'tiger', confidence: 0.85 };
+    return { sign: 'tiger', confidence: 0.65 };
+  }
+
+  /* ── BIRD: index only extended, others curled, thumb tucked ── */
+  if (f.index && !f.middle && f.ringCurled && f.pinkyCurled) {
+    return { sign: 'bird', confidence: 0.88 };
+  }
+
+  /* ── DOG: index + pinky extended (horns), middle + ring curled ── */
+  if (f.index && !f.middle && !f.ring && f.pinky) {
+    return { sign: 'dog', confidence: 0.85 };
+  }
+
+  /* ── BOAR: all fingers slightly bent, palm facing (partial curl) ── */
+  if (!f.index && f.middle && f.ring && !f.pinky && curlCount <= 2) {
+    return { sign: 'boar', confidence: 0.75 };
+  }
+
+  /* ── MONKEY: ring + pinky extended, index + middle curled ── */
+  if (!f.index && !f.middle && f.ring && f.pinky) {
+    return { sign: 'monkey', confidence: 0.80 };
+  }
+
+  /* ── OX: thumb + pinky extended (shaka) ── */
+  if (f.thumb && !f.index && !f.middle && !f.ring && f.pinky) {
+    return { sign: 'ox', confidence: 0.82 };
+  }
+
+  return { sign: null, confidence: 0 };
+}
+
+/* ═══════════════════════════════════════════════
+   SEQUENCE ENGINE
+═══════════════════════════════════════════════ */
+function checkJutsuSequences(seq) {
+  for (const j of JUTSU) {
+    const s = j.sequence;
+    if (seq.length >= s.length) {
+      const tail = seq.slice(-s.length);
+      if (tail.every((v, i) => v === s[i])) return j;
+    }
+  }
+  return null;
+}
+
+function addSignToSequence(signId) {
+  seqProgress.push(signId);
+  if (seqProgress.length > 8) seqProgress.shift();
+
+  /* reset timeout */
+  if (seqTimer) clearTimeout(seqTimer);
+  seqTimer = setTimeout(() => {
+    seqProgress = [];
+    updateSeqBar([]);
+  }, SEQ_TIMEOUT);
+
+  playAudio('sign_confirm');
+  updateSeqBar(seqProgress);
+
+  /* check jutsu */
+  if (!cooldown) {
+    const hit = checkJutsuSequences(seqProgress);
+    if (hit) activateJutsu(hit);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   SEQUENCE BAR UI
+═══════════════════════════════════════════════ */
+const seqBarEl = document.getElementById('seq-bar');
+
+function updateSeqBar(seq) {
+  /* keep label */
+  const label = seqBarEl.querySelector('#seq-label');
+  seqBarEl.innerHTML = '';
+  seqBarEl.appendChild(label);
+
+  const show = seq.slice(-6);
+  show.forEach((id, i) => {
+    const s = SIGNS.find(s => s.id === id);
+    const dot = document.createElement('div');
+    dot.className = 'seq-dot done';
+    dot.textContent = s ? s.icon : id[0].toUpperCase();
+    seqBarEl.appendChild(dot);
+  });
+
+  /* active slot */
+  const active = document.createElement('div');
+  active.className = 'seq-dot active';
+  active.textContent = '?';
+  seqBarEl.appendChild(active);
+}
+updateSeqBar([]);
+
+/* ═══════════════════════════════════════════════
+   JUTSU ACTIVATION
+═══════════════════════════════════════════════ */
+function activateJutsu(jutsu) {
+  if (cooldown) return;
+  activatedJutsu = jutsu;
+  cooldown = true;
+  seqProgress = [];
+  updateSeqBar([]);
+
+  /* announce */
+  const ann = document.getElementById('jutsu-announce');
+  const title = document.getElementById('jutsu-title');
+  const sub = document.getElementById('jutsu-sub');
+  title.textContent = jutsu.name.toUpperCase();
+  title.style.color = jutsu.color;
+  title.style.textShadow = `0 0 30px ${jutsu.color}, 0 0 60px ${jutsu.color}`;
+  sub.textContent = jutsu.kanji + ' — Ninjutsu Activated';
+  ann.style.animation = 'fadeInScale 0.5s forwards';
+  ann.classList.add('show');
+
+  /* highlight jutsu card */
+  document.querySelectorAll('.jutsu-card').forEach(c => c.classList.remove('active-jutsu'));
+  document.getElementById('jc-' + ({ shadow:'shadow', fire:'fire', chidori:'chidori', summon:'summon' }[jutsu.id] || jutsu.id))?.classList.add('active-jutsu');
+
+  /* stat */
+  document.getElementById('s-jutsu').textContent = jutsu.name.split(' ')[0];
+
+  /* play audio */
+  playAudio(jutsu.audioKey);
+
+  /* start visual effect */
+  startEffect(jutsu);
+
+  /* hide after delay */
+  setTimeout(() => {
+    ann.style.animation = 'fadeOutScale 0.5s forwards';
+    setTimeout(() => { ann.classList.remove('show'); ann.style.animation = ''; }, 500);
+  }, 3000);
+
+  /* cooldown */
+  cooldownStart = Date.now();
+  document.getElementById('cooldown-wrap').style.display = 'block';
+  cooldownTimer = setInterval(() => {
+    const elapsed = Date.now() - cooldownStart;
+    const pct = Math.max(0, 1 - elapsed / COOLDOWN_MS);
+    document.getElementById('cooldown-fill').style.width = (pct * 100) + '%';
+    if (pct <= 0) {
+      clearInterval(cooldownTimer);
+      cooldown = false;
+      activatedJutsu = null;
+      document.getElementById('cooldown-wrap').style.display = 'none';
+      currentEffect = null;
+    }
+  }, 50);
+}
+
+/* ═══════════════════════════════════════════════
+   VISUAL EFFECTS ENGINE
+═══════════════════════════════════════════════ */
+let currentEffect = null;
+let effectParticles = [];
+let effectStart = 0;
+
+function startEffect(jutsu) {
+  effectParticles = [];
+  effectStart = Date.now();
+  currentEffect = jutsu.id;
+}
+
+class Particle {
+  constructor(x, y, vx, vy, life, color, size) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.life = life; this.maxLife = life;
+    this.color = color; this.size = size;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += 0.08; // gravity
+    this.life--;
+    this.vx *= 0.98;
+  }
+  get alpha() { return this.life / this.maxLife; }
+}
+
+/* ─ Clone effect ─ */
+let cloneOffsets = [];
+function spawnClones() {
+  cloneOffsets = [-0.15, -0.08, 0.08, 0.15].map(dx => ({
+    dx, alpha: 0, targetAlpha: 0.55
+  }));
+}
+
+/* ─ Fireball ─ */
+let fireball = null;
+function spawnFireball() {
+  fireball = { x: W * 0.5, y: H * 0.55, vx: 12, r: 30, life: 80 };
+  for (let i = 0; i < 40; i++) {
+    effectParticles.push(new Particle(
+      W * 0.5, H * 0.55,
+      (Math.random() - 0.3) * 8 + 10,
+      (Math.random() - 0.5) * 5,
+      30 + Math.random() * 30,
+      `hsl(${20 + Math.random()*30},100%,${50 + Math.random()*20}%)`,
+      4 + Math.random() * 8
+    ));
+  }
+}
+
+/* ─ Chidori ─ */
+let chidoriActive = false;
+let chidoriHandX = W / 2, chidoriHandY = H / 2;
+
+/* ─ Summoning ─ */
+let summonCircle = { r: 0, maxR: 0, alpha: 0, phase: 0 };
+let smokeParticles = [];
+
+/* ═══════════════════════════════════════════════
+   DRAW EFFECTS
+═══════════════════════════════════════════════ */
+function drawEffects(lm0) {
+  fc.clearRect(0, 0, W, H);
+  if (!currentEffect) return;
+  const elapsed = Date.now() - effectStart;
+
+  if (currentEffect === 'shadow') drawShadowClone(elapsed);
+  if (currentEffect === 'fire')   drawFireball(elapsed);
+  if (currentEffect === 'chidori') drawChidori(elapsed, lm0);
+  if (currentEffect === 'summon') drawSummon(elapsed);
+}
+
+function drawShadowClone(elapsed) {
+  if (cloneOffsets.length === 0) { spawnClones(); return; }
+  cloneOffsets.forEach((c, i) => {
+    const delay = i * 200;
+    if (elapsed < delay) return;
+    c.alpha = Math.min(c.targetAlpha, c.alpha + 0.02);
+
+    fc.save();
+    fc.globalAlpha = c.alpha;
+    fc.translate(W * c.dx, 0);
+
+    /* ghost silhouette using the video frame, white tinted */
+    fc.drawImage(video, 0, 0, W, H);
+    fc.fillStyle = `rgba(200,220,255,0.35)`;
+    fc.fillRect(0, 0, W, H);
+    fc.restore();
+  });
+
+  /* flash particles */
+  if (elapsed % 8 === 0) {
+    for (let i = 0; i < 3; i++) {
+      effectParticles.push(new Particle(
+        Math.random() * W, Math.random() * H * 0.8,
+        (Math.random() - 0.5) * 4,
+        -2 - Math.random() * 3,
+        20 + Math.random() * 20,
+        'rgba(200,220,255,0.8)', 2 + Math.random() * 4
+      ));
+    }
+  }
+  drawParticles();
+}
+
+function drawFireball(elapsed) {
+  if (!fireball) { spawnFireball(); return; }
+
+  /* spawn trail particles */
+  if (fireball.life > 0) {
+    fireball.x += fireball.vx;
+    fireball.life--;
+    if (fireball.x > W + 100) fireball = null;
+    for (let i = 0; i < 5; i++) {
+      effectParticles.push(new Particle(
+        fireball ? fireball.x - 20 : W,
+        fireball ? fireball.y : H*0.55,
+        (Math.random() - 0.5) * 3 - 4,
+        (Math.random() - 0.5) * 4,
+        15 + Math.random() * 20,
+        `hsl(${10 + Math.random()*40},100%,${40+Math.random()*30}%)`,
+        3 + Math.random() * 7
+      ));
+    }
+  }
+
+  if (fireball) {
+    /* core fireball */
+    const grd = fc.createRadialGradient(fireball.x, fireball.y, 0, fireball.x, fireball.y, fireball.r * 2);
+    grd.addColorStop(0, 'rgba(255,255,200,0.95)');
+    grd.addColorStop(0.3, 'rgba(255,120,0,0.85)');
+    grd.addColorStop(0.7, 'rgba(255,40,0,0.5)');
+    grd.addColorStop(1, 'transparent');
+    fc.beginPath();
+    fc.arc(fireball.x, fireball.y, fireball.r * 2, 0, Math.PI * 2);
+    fc.fillStyle = grd;
+    fc.fill();
+
+    /* glow */
+    fc.shadowColor = '#ff6600';
+    fc.shadowBlur = 40;
+    fc.beginPath();
+    fc.arc(fireball.x, fireball.y, fireball.r * 0.6, 0, Math.PI * 2);
+    fc.fillStyle = 'rgba(255,255,200,0.9)';
+    fc.fill();
+    fc.shadowBlur = 0;
+  }
+  drawParticles();
+}
+
+function drawChidori(elapsed, lm0) {
+  chidoriActive = true;
+  if (lm0) {
+    chidoriHandX = lerp(chidoriHandX, (1 - lm0[9].x) * W, 0.2);
+    chidoriHandY = lerp(chidoriHandY, lm0[9].y * H, 0.2);
+  }
+
+  /* lightning bolts from hand */
+  const cx = chidoriHandX, cy = chidoriHandY;
+  const boltCount = 6;
+  for (let b = 0; b < boltCount; b++) {
+    const angle = (b / boltCount) * Math.PI * 2 + (Date.now() * 0.003);
+    const len = 30 + Math.random() * 50;
+    drawLightningBolt(fc, cx, cy, cx + Math.cos(angle)*len, cy + Math.sin(angle)*len, '#aad4ff', 2);
+  }
+
+  /* center glow */
+  const grd = fc.createRadialGradient(cx, cy, 0, cx, cy, 70);
+  grd.addColorStop(0, 'rgba(180,220,255,0.7)');
+  grd.addColorStop(0.4, 'rgba(80,160,255,0.35)');
+  grd.addColorStop(1, 'transparent');
+  fc.beginPath(); fc.arc(cx, cy, 70, 0, Math.PI * 2);
+  fc.fillStyle = grd; fc.fill();
+
+  /* sparks */
+  if (Math.random() < 0.5) {
+    effectParticles.push(new Particle(
+      cx + (Math.random()-0.5)*40,
+      cy + (Math.random()-0.5)*40,
+      (Math.random()-0.5)*6,
+      (Math.random()-0.5)*6 - 1,
+      8 + Math.random()*12,
+      `rgba(${150+Math.floor(Math.random()*105)},${200+Math.floor(Math.random()*55)},255,0.9)`,
+      1 + Math.random()*3
+    ));
+  }
+  drawParticles();
+}
+
+function drawLightningBolt(ctx, x1, y1, x2, y2, color, width) {
+  const segments = 6;
+  const points = [[x1, y1]];
+  for (let i = 1; i < segments; i++) {
+    const t = i / segments;
+    const mx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 20;
+    const my = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 20;
+    points.push([mx, my]);
+  }
+  points.push([x2, y2]);
+
+  ctx.save();
+  ctx.shadowColor = color; ctx.shadowBlur = 15;
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath();
+  points.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = width * 0.4;
+  ctx.beginPath();
+  points.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSummon(elapsed) {
+  summonCircle.r = Math.min(180, summonCircle.r + 3);
+  summonCircle.alpha = Math.min(0.9, summonCircle.alpha + 0.02);
+  summonCircle.phase += 0.03;
+
+  const cx = W / 2, cy = H * 0.72;
+  const r = summonCircle.r;
+
+  fc.save();
+  fc.globalAlpha = summonCircle.alpha;
+  fc.strokeStyle = '#aa44ff';
+  fc.shadowColor = '#aa44ff'; fc.shadowBlur = 20;
+
+  /* outer ring */
+  fc.lineWidth = 2;
+  fc.beginPath(); fc.arc(cx, cy, r, 0, Math.PI * 2); fc.stroke();
+
+  /* inner ring */
+  fc.lineWidth = 1.5;
+  fc.beginPath(); fc.arc(cx, cy, r * 0.7, 0, Math.PI * 2); fc.stroke();
+
+  /* rotating lines */
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + summonCircle.phase;
+    fc.beginPath();
+    fc.moveTo(cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.7);
+    fc.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    fc.stroke();
+  }
+
+  /* runes */
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 - summonCircle.phase * 0.5;
+    const rx = cx + Math.cos(a) * r * 0.85;
+    const ry = cy + Math.sin(a) * r * 0.85;
+    fc.font = '14px serif';
+    fc.fillStyle = '#cc88ff';
+    fc.textAlign = 'center';
+    fc.fillText(['卍','忍','火','水','風','土'][i], rx, ry + 4);
+  }
+
+  /* fill glow */
+  const grd = fc.createRadialGradient(cx, cy, 0, cx, cy, r);
+  grd.addColorStop(0, 'rgba(170,68,255,0.15)');
+  grd.addColorStop(1, 'transparent');
+  fc.beginPath(); fc.arc(cx, cy, r, 0, Math.PI * 2);
+  fc.fillStyle = grd; fc.fill();
+  fc.restore();
+
+  /* smoke particles */
+  if (Math.random() < 0.4) {
+    effectParticles.push(new Particle(
+      cx + (Math.random()-0.5)*r*1.5,
+      cy + (Math.random()-0.5)*r*0.3,
+      (Math.random()-0.5)*1.5,
+      -1 - Math.random()*2,
+      40 + Math.random()*30,
+      `rgba(180,150,220,0.3)`,
+      8 + Math.random()*20
+    ));
+  }
+  drawParticles();
+}
+
+function drawParticles() {
+  effectParticles = effectParticles.filter(p => p.life > 0);
+  effectParticles.forEach(p => {
+    p.update();
+    fc.save();
+    fc.globalAlpha = p.alpha;
+    fc.fillStyle = p.color;
+    fc.shadowColor = p.color; fc.shadowBlur = p.size * 2;
+    fc.beginPath();
+    fc.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fc.fill();
+    fc.restore();
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   CHAKRA AURA
+═══════════════════════════════════════════════ */
+let auraActive = false, auraIntensity = 0;
+function drawAura(lm0) {
+  ac.clearRect(0, 0, W, H);
+  if (!lm0 || auraIntensity < 0.05) return;
+
+  /* full body glow using edge of video */
+  const cx = W/2, cy = H/2;
+  const grd = ac.createRadialGradient(cx, cy*0.6, 0, cx, cy, Math.max(W,H)*0.6);
+  const col = activatedJutsu ? activatedJutsu.color : '#7affb2';
+  grd.addColorStop(0, 'transparent');
+  grd.addColorStop(0.7, 'transparent');
+  grd.addColorStop(0.88, hexToRgba(col, 0.08 * auraIntensity));
+  grd.addColorStop(1, hexToRgba(col, 0.18 * auraIntensity));
+
+  ac.fillStyle = grd;
+  ac.fillRect(0, 0, W, H);
+}
+
+function hexToRgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16)||122;
+  const g = parseInt(hex.slice(3,5),16)||255;
+  const b = parseInt(hex.slice(5,7),16)||178;
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ═══════════════════════════════════════════════
+   DRAW LANDMARKS
+═══════════════════════════════════════════════ */
+const HAND_CONN = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+
+function drawLandmarks(lm, color, glowColor) {
+  lc.save();
+  lc.strokeStyle = color; lc.lineWidth = 1.5;
+  lc.shadowColor = glowColor || color; lc.shadowBlur = 8;
+
+  HAND_CONN.forEach(([a,b]) => {
+    lc.beginPath();
+    lc.moveTo((1-lm[a].x)*W, lm[a].y*H);
+    lc.lineTo((1-lm[b].x)*W, lm[b].y*H);
+    lc.stroke();
+  });
+
+  [4,8,12,16,20].forEach(i => {
+    lc.beginPath();
+    lc.arc((1-lm[i].x)*W, lm[i].y*H, 5, 0, Math.PI*2);
+    lc.fillStyle = 'rgba(255,255,255,0.9)';
+    lc.fill();
+  });
+
+  for (let i = 0; i < 21; i++) {
+    lc.beginPath();
+    lc.arc((1-lm[i].x)*W, lm[i].y*H, 3, 0, Math.PI*2);
+    lc.fillStyle = color;
+    lc.fill();
+  }
+  lc.restore();
+}
+
+/* ═══════════════════════════════════════════════
+   SIGN HOLD / CHARGE SYSTEM
+═══════════════════════════════════════════════ */
+let lastConfirmedSign = null;
+let chargeStart = 0;
+let chargeActive = false;
+
+function updateSignState(sign, confidence) {
+  document.getElementById('sign-name').textContent = sign ? (SIGNS.find(s=>s.id===sign)?.icon || '') + ' ' + (sign.charAt(0).toUpperCase()+sign.slice(1)) : '—';
+  document.getElementById('sign-conf').textContent = sign ? 'CONFIDENCE ' + Math.round(confidence * 100) + '%' : 'AWAITING HAND SIGN';
+  document.getElementById('s-sign').textContent = sign ? sign.charAt(0).toUpperCase()+sign.slice(1) : '—';
+  document.getElementById('s-conf').textContent = sign ? Math.round(confidence*100)+'%' : '—';
+
+  /* highlight sign ref */
+  SIGNS.forEach(s => {
+    const el = document.getElementById('sr-' + s.id);
+    const nm = document.getElementById('srn-' + s.id);
+    if (el) el.classList.toggle('detected', s.id === sign);
+    if (nm) nm.classList.toggle('detected', s.id === sign);
+  });
+
+  /* charge logic */
+  if (sign && confidence >= 0.68) {
+    if (sign !== currentSign) {
+      currentSign = sign;
+      signHoldStart = Date.now();
+      chargeStart = Date.now();
+      chargeActive = true;
+    } else {
+      signHoldMs = Date.now() - signHoldStart;
+      const chargePct = Math.min(signHoldMs / SIGN_HOLD_THRESHOLD, 1);
+      document.getElementById('charge-fill').style.width = (chargePct * 100) + '%';
+      document.getElementById('charge-wrap').style.display = 'block';
+
+      auraIntensity = lerp(auraIntensity, chargePct, 0.08);
+
+      if (signHoldMs >= SIGN_HOLD_THRESHOLD && sign !== lastConfirmedSign) {
+        lastConfirmedSign = sign;
+        playAudio('chakra_charge');
+        addSignToSequence(sign);
+      }
+    }
+  } else {
+    if (sign !== currentSign) {
+      currentSign = null;
+      signHoldMs = 0;
+      lastConfirmedSign = null;
+      document.getElementById('charge-fill').style.width = '0%';
+      document.getElementById('charge-wrap').style.display = 'none';
+      chargeActive = false;
+    }
+    auraIntensity = lerp(auraIntensity, 0, 0.05);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN LOOP
+═══════════════════════════════════════════════ */
+let lm0Cache = null;
+
+function loop() {
+  if (!handLandmarker || !video.videoWidth) { requestAnimationFrame(loop); return; }
+
+  W = video.videoWidth; H = video.videoHeight;
+  lmCanvas.width = fxCanvas.width = auraCanvas.width = W;
+  lmCanvas.height = fxCanvas.height = auraCanvas.height = H;
+
+  frames++;
+  const now = Date.now();
+  if (now - fpsTs >= 700) {
+    const fps = Math.round(frames / ((now - fpsTs) / 1000));
+    document.getElementById('fps-hud').textContent = fps + ' fps';
+    document.getElementById('s-fps').textContent = fps;
+    frames = 0; fpsTs = now;
+  }
+
+  if (video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    const res = handLandmarker.detectForVideo(video, performance.now());
+    const landmarks = res.landmarks || [];
+
+    document.getElementById('s-hands').textContent = landmarks.length;
+    lc.clearRect(0, 0, W, H);
+
+    let rawLm0 = null, rawLm1 = null;
+    if (landmarks.length >= 1) { rawLm0 = landmarks[0]; lerpLM(smoothLM0, rawLm0, 0.35); }
+    if (landmarks.length >= 2) { rawLm1 = landmarks[1]; lerpLM(smoothLM1, rawLm1, 0.35); }
+
+    if (landmarks.length >= 1) {
+      drawLandmarks(smoothLM0, 'rgba(255,140,0,0.75)', 'rgba(255,140,0,0.5)');
+      const { sign, confidence } = recognizeSign(smoothLM0, landmarks.length >= 2 ? smoothLM1 : null);
+      updateSignState(sign, confidence);
+      lm0Cache = smoothLM0;
+    } else {
+      updateSignState(null, 0);
+      lm0Cache = null;
+    }
+    if (landmarks.length >= 2) {
+      drawLandmarks(smoothLM1, 'rgba(0,200,255,0.75)', 'rgba(0,200,255,0.5)');
+    }
+  }
+
+  drawEffects(lm0Cache);
+  drawAura(lm0Cache);
+  requestAnimationFrame(loop);
+}
+
+/* ═══════════════════════════════════════════════
+   STARTUP
+═══════════════════════════════════════════════ */
+window.startSystem = async function () {
+  const btn = document.getElementById('start-btn');
+  const lt  = document.getElementById('load-text');
+  btn.disabled = true; lt.textContent = 'Loading MediaPipe model...';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 1280, height: 720, facingMode: 'user' }
+    });
+    video.srcObject = stream; await video.play();
+    lt.textContent = 'Initialising hand tracker...';
+
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numHands: 2,
+      minHandDetectionConfidence: 0.6,
+      minHandPresenceConfidence: 0.6,
+      minTrackingConfidence: 0.5
+    });
+
+    document.getElementById('start-screen').style.display = 'none';
+    loop();
+  } catch(e) {
+    btn.disabled = false; lt.textContent = '';
+    if (e.name === 'NotAllowedError') document.getElementById('perm-err').style.display = 'block';
+    else lt.textContent = 'Error: ' + e.message;
+  }
+};
+</script>
+</body>
+</html>
